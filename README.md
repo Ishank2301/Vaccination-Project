@@ -2,6 +2,11 @@
 
 # Global Vaccination Analytics
 
+**[Live Demo](https://ishank2301.github.io/Vaccination-Project/)**
+
+The site renders the saved analysis with MkDocs Material and mkdocs-jupyter. Use Python 3.11 in a virtual environment, run `python -m pip install -r requirements.txt`, then `python -m mkdocs serve`. Verify with `python -m mkdocs build --strict`. Rendering requires no environment variables or spreadsheet downloads. Publish the contents of `site/` on `gh-pages` after building the default branch.
+
+
 **Data Cleaning, Exploratory Data Analysis, SQL Database, and Power BI Dashboard for Global Vaccination Data**
 
 An end-to-end public health analytics project that cleans and analyzes five WHO vaccination datasets spanning 194+ countries, 70 vaccine antigens, and 40+ years — uncovering regional coverage gaps, disease reduction trends, and dose drop-off patterns through 15 EDA charts, 7 SQL queries, and a 4-page interactive Power BI dashboard.

@@ -2,7 +2,12 @@
 
 # Global Vaccination Analytics
 
-**[Live Demo](https://ishank2301.github.io/Vaccination-Project/)**
+**[Live Demo](https://ishank-coverage-explorer.vercel.app/) · [API health](https://ishank-coverage-explorer.vercel.app/api/health)**
+
+The FastAPI explorer filters 84 displayed rows across the notebook’s seven saved SQL results. SQLite stores those excerpts only. No raw spreadsheets or live public health feeds are included. To rebuild with Python 3.11+, install `python -m pip install beautifulsoup4 -r explorer/requirements.txt`, then run `python explorer/prepare.py ../reports-release`. From that release directory run `python -m uvicorn main:app` or deploy it to Vercel. No environment variables are needed.
+
+
+**[Notebook](https://ishank2301.github.io/Vaccination-Project/)**
 
 The site renders the saved analysis with MkDocs Material and mkdocs-jupyter. Use Python 3.11 in a virtual environment, run `python -m pip install -r requirements.txt`, then `python -m mkdocs serve`. Verify with `python -m mkdocs build --strict`. Rendering requires no environment variables or spreadsheet downloads. Publish the contents of `site/` on `gh-pages` after building the default branch.
 

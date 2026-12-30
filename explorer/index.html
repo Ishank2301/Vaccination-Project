@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Vaccination data explorer</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f7f7;color:#123237;margin:6vh auto;padding:0 5vw;max-width:1050px;font:17px/1.6 system-ui}
+h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.04em;line-height:1.06}a{color:#14655f}strong{color:#0b6b62}
+form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{max-width:100%;font-weight:600}input,select,button{display:block;max-width:100%;font:inherit;padding:10px;border-radius:7px;border:1px solid #82a09e;background:white}
+button,thead{background:#105c57;color:white}button{cursor:pointer;padding-inline:24px}section{overflow:auto;border-radius:9px}
+table{border-collapse:collapse;min-width:100%;text-align:left;background:white}th,td{padding:14px 20px;border-bottom:1px solid #d4e4e5}tbody tr:nth-child(even){background:#e7f0ef}
+</style><main>
+<strong>PUBLIC HEALTH / SQL REPORTS</strong><h1>Vaccination data explorer</h1>
+<p>Explore the rows displayed by seven saved queries in the <a href="https://ishank2301.github.io/Vaccination-Project/">analysis notebook</a>. These historical excerpts may be truncated. They do not cover the entire source dataset.</p>
+<form><label>Report<select id="report"></select></label><label>Filter rows<input id="query" maxlength="70" placeholder="Country, region or value"></label><button>Filter</button></form>
+<p role="status">Loading reports…</p><section><table></table></section></main>
+<script>
+const get=s=>document.querySelector(s), select=get('select'), table=get('table'), statusLine=get('[role=status]');
+async function read(path){const r=await fetch('/api/reports'+path);if(!r.ok)throw Error();return r.json()}
+function failed(){statusLine.textContent='Could not load reports. Reload to try again.';table.replaceChildren()}
+let sequence=0;
+async function load(){
+ const n=++sequence;table.replaceChildren();statusLine.textContent='Loading…';
+ try{
+  const data=await read('/'+select.value+'?q='+encodeURIComponent(get('input').value));
+  if(n!==sequence)return;
+  const row=(area,values,tag)=>{const tr=area.insertRow();for(const value of values){const el=document.createElement(tag);el.textContent=value;tr.append(el)}};
+  row(table.createTHead(),data.columns,'th');const body=table.createTBody();
+  data.rows.forEach(values=>row(body,values,'td'));statusLine.textContent=data.rows.length+' matching rows';
+ }catch{if(n===sequence)failed()}
+}
+get('form').onsubmit=e=>{e.preventDefault();load()};
+select.onchange=()=>{get('input').value='';load()};
+read('').then(items=>{items.forEach(([id,title])=>select.add(new Option(title,id)));load()}).catch(failed);
+</script></html>

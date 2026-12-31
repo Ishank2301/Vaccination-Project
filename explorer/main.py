@@ -21,11 +21,20 @@ def index():
 
 @app.get("/api/health")
 def health():
+    schema = json.loads((root / "schema.json").read_text(encoding="utf8"))
     with db() as conn:
-        counts = conn.execute("SELECT count(DISTINCT report_id), count(*) FROM entry").fetchone()
-    if counts[0] != 7:
+        meta = conn.execute("""SELECT id,title,headings,(SELECT COUNT(*) FROM entry WHERE report_id=id)
+                               FROM report ORDER BY id""").fetchall()
+        total = conn.execute("SELECT COUNT(*) FROM entry").fetchone()[0]
+    if ([(n,t,json.loads(c),k) for n,t,c,k in meta] != [(n,t,c,k) for n,key,t,c,k in schema]
+            or sum(row[-1] for row in meta) != total):
         raise HTTPException(503, "Incomplete reports")
-    return {"status": "ok", "reports": counts[0], "rows": counts[1]}
+    return {"status": "ok", "reports": len(meta), "rows": total}
+
+
+@app.on_event("startup")
+def validate():
+    health()
 
 
 @app.get("/api/reports")
@@ -37,9 +46,11 @@ def reports():
 @app.get("/api/reports/{number}")
 def report(number: int, q: str = Query("", max_length=70)):
     with db() as conn:
-        meta = conn.execute("SELECT headings FROM report WHERE id=?", (number,)).fetchone()
+        meta = conn.execute("SELECT headings,truncated FROM report WHERE id=?", (number,)).fetchone()
         if not meta:
             raise HTTPException(404, "Unknown report")
-        data = conn.execute("""SELECT cells FROM entry WHERE report_id=? AND
-            instr(lower(cells), lower(?)) > 0 ORDER BY position""", (number, q.strip())).fetchall()
-    return {"columns": json.loads(meta[0]), "rows": [json.loads(row[0]) for row in data]}
+        data = conn.execute("SELECT cells FROM entry WHERE report_id=? ORDER BY position", (number,))
+        needle = q.strip().casefold()
+        rows = [row for row in (json.loads(item[0]) for item in data)
+                if any(needle in value.casefold() for value in row)]
+    return {"columns": json.loads(meta[0]), "rows": rows, "truncated": bool(meta[1])}

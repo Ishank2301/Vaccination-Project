@@ -1,33 +1,66 @@
-"""Extract the seven displayed SQL results from the repository notebook."""
-from pathlib import Path
+"""Extract the seven displayed query tables, without executing the notebook."""
 import json
-import sys
-import sqlite3
+import os
+from pathlib import Path
 import shutil
+import sqlite3
+import sys
+from contextlib import closing
+from tempfile import TemporaryDirectory
 
 from bs4 import BeautifulSoup
 
 root = Path(__file__).resolve().parent
-cells = json.loads((root.parent / "docs/Global_Vaccination_Analytics.ipynb").read_text(encoding="utf8"))["cells"]
-out = Path(sys.argv[1])
-out.mkdir(exist_ok=True, parents=True)
-with sqlite3.connect(out / "reports.db") as db:
-    db.executescript("""
-        DROP TABLE IF EXISTS report;
-        DROP TABLE IF EXISTS entry;
-        CREATE TABLE report(id INTEGER PRIMARY KEY, title TEXT, headings TEXT);
-        CREATE TABLE entry(report_id INTEGER, position INTEGER, cells TEXT, PRIMARY KEY(report_id, position));
-    """)
-    for n, cell in enumerate(cells[118:125], 1):
-        html = "".join(cell["outputs"][-1]["data"]["text/html"])
-        soup = BeautifulSoup(html, "html.parser")
-        title = cell["source"][0].split(":", 1)[1].strip()
-        headings = [h.get_text(strip=True).replace("_", " ") for h in soup.select("thead th")][1:]
-        rows = [[c.get_text(strip=True) for c in row.select("td")] for row in soup.select("tbody tr")]
-        assert rows and all(len(row) == len(headings) for row in rows)
-        db.execute("INSERT INTO report VALUES(?,?,?)", (n, title, json.dumps(headings)))
-        db.executemany("INSERT INTO entry VALUES(?,?,?)", [(n, j, json.dumps(row)) for j, row in enumerate(rows)])
-    assert db.execute("SELECT count(*) FROM report").fetchone()[0] == 7
-    print(db.execute("SELECT count(*) FROM entry").fetchone()[0], "rows")
-for name in ("main.py", "index.html", "requirements.txt", "vercel.json"):
-    shutil.copy(root / name, out / name)
+schema = json.loads((root / "schema.json").read_text(encoding="utf8"))
+
+
+def extract(cells):
+    by_id = {}
+    for cell in cells:
+        key = cell.get("id")
+        if key and key in by_id:
+            raise ValueError(f"Duplicate notebook cell ID {key}")
+        if key:
+            by_id[key] = cell
+    for number, key, title, headings, count in schema:
+        if key not in by_id:
+            raise ValueError(f"Missing cell {key} for {title}")
+        matches = []
+        for out in by_id[key].get("outputs", []):
+            html = "".join(out.get("data", {}).get("text/html", []))
+            for table in BeautifulSoup(html, "html.parser").select("table"):
+                columns = [h.get_text(strip=True).replace("_", " ") for h in table.select("thead th")]
+                if columns == ["", *headings] or columns == headings:
+                    matches.append(table)
+        if len(matches) != 1:
+            raise ValueError(f"Expected one table in {key} with columns {headings}, got {len(matches)}")
+        rows = [[c.get_text(strip=True) for c in tr.select("td")] for tr in matches[0].select("tbody tr")]
+        if len(rows) != count or any(len(row) != len(headings) for row in rows):
+            raise ValueError(f"Unexpected dimensions for {title}. Review schema.json before updating.")
+        truncated = any(value.endswith(("...", "…")) for row in rows for value in row)
+        yield number, title, headings, rows, truncated
+
+
+def prepare(out, cells):
+    out.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=out) as tmp:
+        target = Path(tmp) / "reports.db"
+        with closing(sqlite3.connect(target)) as db, db:
+            db.executescript("""
+                CREATE TABLE report(id INTEGER PRIMARY KEY, title TEXT, headings TEXT, truncated INTEGER);
+                CREATE TABLE entry(report_id INTEGER, position INTEGER, cells TEXT, PRIMARY KEY(report_id, position));
+            """)
+            for number, title, cols, rows, short in extract(cells):
+                db.execute("INSERT INTO report VALUES(?,?,?,?)", (number, title, json.dumps(cols), short))
+                db.executemany("INSERT INTO entry VALUES(?,?,?)",
+                               [(number, j, json.dumps(row)) for j, row in enumerate(rows)])
+            if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise ValueError("Report integrity check failed")
+        for name in ("main.py", "index.html", "requirements.txt", "vercel.json", "schema.json"):
+            shutil.copy(root / name, out / name)
+        os.replace(target, out / "reports.db")
+
+
+if __name__ == "__main__":
+    cells = json.loads((root.parent / "docs/Global_Vaccination_Analytics.ipynb").read_text(encoding="utf8"))["cells"]
+    prepare(Path(sys.argv[1]), cells)

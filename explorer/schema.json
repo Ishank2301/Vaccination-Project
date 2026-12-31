@@ -1,0 +1,84 @@
+[
+  [
+    1,
+    "cf583ef4c6a9428d",
+    "Average Vaccination Coverage by WHO Region",
+    [
+      "WHO Region",
+      "Avg Coverage Pct",
+      "Countries Included"
+    ],
+    6
+  ],
+  [
+    2,
+    "acf85319b14d48ea",
+    "Countries with Below 50% Coverage for Priority Vaccines",
+    [
+      "Country",
+      "Vaccine Antigen",
+      "Avg Coverage Pct"
+    ],
+    16
+  ],
+  [
+    3,
+    "e2f2946328324a9a",
+    "Global Disease Cases Trend by Year",
+    [
+      "Year",
+      "Total Reported Cases",
+      "Countries Reporting"
+    ],
+    20
+  ],
+  [
+    4,
+    "996fab72f29f4c85",
+    "Disease Case Reduction Pre-vs-Post 2000 (CTE-based query)",
+    [
+      "Disease",
+      "Pre 2000 Avg Cases",
+      "Post 2000 Avg Cases",
+      "Reduction Pct"
+    ],
+    9
+  ],
+  [
+    5,
+    "fd3b59ea498e4e17",
+    "Vaccine Introduction Rate by WHO Region",
+    [
+      "WHO Region",
+      "Unique Vaccines",
+      "Vaccines Introduced",
+      "Introduction Rate Pct"
+    ],
+    6
+  ],
+  [
+    6,
+    "949d78811c8d483d",
+    "DTP Dose Drop-off Coverage by WHO Region",
+    [
+      "Vaccine Dose",
+      "WHO Region",
+      "Avg Coverage Pct",
+      "Countries Included"
+    ],
+    12
+  ],
+  [
+    7,
+    "a64b4eb8a6594685",
+    "Countries with Highest Disease Incidence Rates",
+    [
+      "Country",
+      "Disease",
+      "Avg Incidence Rate",
+      "Rate Basis",
+      "Years Reported"
+    ],
+    15
+  ]
+]

@@ -23,7 +23,7 @@ async function load(){
   if(n!==sequence)return;
   const row=(area,values,tag)=>{const tr=area.insertRow();for(const value of values){const el=document.createElement(tag);el.textContent=value;tr.append(el)}};
   row(table.createTHead(),data.columns,'th');const body=table.createTBody();
-  data.rows.forEach(values=>row(body,values,'td'));statusLine.textContent=data.rows.length+' matching rows';
+  data.rows.forEach(values=>row(body,values,'td'));statusLine.textContent=data.rows.length+' matching rows'+(data.truncated?' · Some values were shortened in the notebook.':'');
  }catch{if(n===sequence)failed()}
 }
 get('form').onsubmit=e=>{e.preventDefault();load()};

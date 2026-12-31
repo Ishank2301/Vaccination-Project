@@ -20,6 +20,15 @@ An end-to-end public health analytics project that cleans and analyzes five WHO 
 
 ---
 
+## Next-stage engineering plan
+
+[Engineering roadmap](ROADMAP.md) · Planned work and release criteria
+
+1. **Hardening.** Replace positional notebook extraction with validated report identifiers and test missing or truncated outputs.
+2. **Infrastructure and CI/CD.** Align the Pages workflow with the default branch and build a separate tested SQLite release for Vercel.
+3. **Observability and benchmarks.** Track report availability, source freshness and filter accuracy against saved outputs.
+4. **Feature expansion.** Add source context, comparison filters and reproducible exports of displayed rows.
+
 ## Overview
 
 This project analyzes a multi-table WHO vaccination dataset spanning 5 relational Excel tables, 194+ countries, and records from 1940 to 2023 to achieve four primary objectives:
@@ -143,42 +152,12 @@ Four interactive dashboard pages were built in Power BI Desktop, connected to `v
 
 ## Repository Structure
 
-```
-Vaccination-Data-Analysis/
-│
-├── Global_Vaccination_Analytics.ipynb       ← Main notebook (108 cells, 40 code, 68 markdown)
-├── requirements.txt                 ← Python dependencies (5 packages)
-├── .gitignore                       ← Git ignore rules
-├── README.md                        ← This file
-├── Documentation.md                 ← Full project documentation
-│
-├── Vaccination project/             ← Raw dataset folder (not tracked by git)
-│   ├── coverage-data.xlsx
-│   ├── incidence-rate-data.xlsx
-│   ├── reported-cases-data.xlsx
-│   ├── vaccine-introduction-data.xlsx
-│   └── vaccine-schedule-data.xlsx
-│
-├── database/                        ← Generated after running notebook
-│   └── vaccination.db               ← SQLite database (5 cleaned tables, 7 queries)
-│
-└── images/                          ← Generated after running notebook (15 charts)
-    ├── chart1_top10_countries_coverage.png
-    ├── chart2_coverage_distribution.png
-    ├── chart3_top10_diseases_cases.png
-    ├── chart4_incidence_distribution.png
-    ├── chart5_intro_by_region.png
-    ├── chart6_coverage_vs_incidence.png
-    ├── chart7_disease_cases_trend.png
-    ├── chart8_coverage_by_region_trend.png
-    ├── chart9_case_reduction.png
-    ├── chart10_dtp_dose_dropoff.png
-    ├── chart11_correlation_heatmap.png
-    ├── chart12_priority_vaccine_heatmap.png
-    ├── chart13_high_incidence_high_coverage.png
-    ├── chart14_priority_antigen_trend.png
-    └── chart15_lowest_coverage_countries.png
-```
+- `docs/Global_Vaccination_Analytics.ipynb` contains the code and saved query outputs.
+- `docs/index.md`, `mkdocs.yml` and the root `requirements.txt` support the documentation site.
+- `explorer/prepare.py` builds `reports.db` for the read-only API in `explorer/main.py`.
+- The five workbooks, Power BI file and generated notebook outputs on disk are external to this checkout.
+
+The existing `.github/workflows/deploy-docs.yml` listens for pushes to `main` and `master`. The current default branch is `jules-mkdocs-site-generation-15976617496372327222`. Until the trigger changes, verify the documentation with `python -m mkdocs build --strict` and publish intentionally.
 
 ---
 
@@ -196,31 +175,23 @@ Vaccination-Data-Analysis/
 
 ## Running the Project
 
-### Python Notebook
+### Python notebook
+
+Run the following from a fresh Python environment.
 
 ```bash
-git clone https://github.com/Ishank2301/Global-Vaccination-Analytics.git
-cd Global-Vaccination-Analytics
-
-pip install -r requirements.txt
+git clone https://github.com/Ishank2301/Vaccination-Project.git
+cd Vaccination-Project
+python -m pip install -r requirements.txt notebook
+cd docs
+python -m jupyter notebook Global_Vaccination_Analytics.ipynb
 ```
 
-Place the `Vaccination project/` folder in the same directory as the notebook, then run:
+For re-execution, place authorized copies of `coverage-data.xlsx`, `incidence-rate-data.xlsx`, `reported-cases-data.xlsx`, `vaccine-introduction-data.xlsx` and `vaccine-schedule-data.xlsx` in `docs/data/`. The notebook expects `BASE_PATH = "data/"` relative to the kernel working directory. Check that the kernel runs from `docs/` before executing any cells. Saved results can be viewed without those files.
 
-```bash
-jupyter notebook Global_Vaccination_Analytics.ipynb
-```
+### Power BI dashboard
 
-Run all cells top to bottom. This generates `database/vaccination.db` and all 15 chart images in `images/`.
-
-### Power BI Dashboard
-
-1. Install SQLite ODBC driver from **http://www.ch-werner.de/sqliteodbc/** (`sqliteodbc_w64.exe`)
-2. Open **ODBC Data Sources (64-bit)** → System DSN → Add → SQLite3 ODBC Driver
-3. Set Data Source Name: `vaccination_db` and point to `database/vaccination.db`
-4. Open **Power BI Desktop** → Get Data → ODBC → `vaccination_db` → Load all 5 tables
-5. Set relationships in Model view: join all tables to `vaccine_introduction` on `country_code`
-6. Open `vaccination.pbix` to view the completed dashboard
+The analysis describes a separate desktop report. To recreate it, run the notebook’s SQL export first. Point an approved SQLite connection at `docs/database/vaccination.db`, verify each table’s grain and join keys, and recreate the visualizations in Power BI Desktop. A prebuilt `.pbix` file is not included.
 
 ---
 

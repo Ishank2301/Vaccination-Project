@@ -8,11 +8,13 @@ The following work is planned. Complete each phase’s acceptance checks before 
 
 ## Phase 1 · Immediate hardening and technical debt
 
-- [ ] Replace the fixed `cells[118:125]` slice and last-output assumption in `explorer/prepare.py` with stable notebook metadata, explicit table selection and expected column definitions per report.
-- [ ] Reject duplicate identifiers and missing tables with actionable messages. Make truncation markers visible as metadata. Validate in a temporary database before replacing the release artifact.
-- [ ] Have `explorer/main.py` check both report metadata and row counts at startup. Define a case-insensitive filter over cell values so JSON punctuation cannot produce a spurious match.
+- [x] Replace the fixed `cells[118:125]` slice and last-output assumption in `explorer/prepare.py` with stable notebook metadata, explicit table selection and expected column definitions per report.
+- [x] Reject duplicate identifiers and missing tables with actionable messages. Make truncation markers visible as metadata. Validate in a temporary database before replacing the release artifact.
+- [x] Have `explorer/main.py` check both report metadata and row counts at startup. Define a case-insensitive filter over cell values so JSON punctuation cannot produce a spurious match.
 
 **Acceptance** Reorder notebook cells and reproduce all seven tables. The current snapshot must account for the 84 displayed rows. Removing a table stops publication and preserves the last good release.
+
+**Phase 1 verification** — Hardened notebook table selection, validated row counts and handled missing tables before publication. Notebook export regression, release build and live API checks.
 
 ## Phase 2 · Production infrastructure and CI/CD
 

@@ -1,5 +1,6 @@
 """Extract the seven displayed query tables, without executing the notebook."""
 import json
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -50,6 +51,9 @@ def prepare(out, cells):
                 CREATE TABLE report(id INTEGER PRIMARY KEY, title TEXT, headings TEXT, truncated INTEGER);
                 CREATE TABLE entry(report_id INTEGER, position INTEGER, cells TEXT, PRIMARY KEY(report_id, position));
             """)
+            db.execute("CREATE TABLE source(revision TEXT)")
+            digest = hashlib.sha256((root.parent / "docs/Global_Vaccination_Analytics.ipynb").read_bytes()).hexdigest()
+            db.execute("INSERT INTO source VALUES(?)", (digest,))
             for number, title, cols, rows, short in extract(cells):
                 db.execute("INSERT INTO report VALUES(?,?,?,?)", (number, title, json.dumps(cols), short))
                 db.executemany("INSERT INTO entry VALUES(?,?,?)",

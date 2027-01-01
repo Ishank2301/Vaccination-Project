@@ -229,3 +229,13 @@ The analysis describes a separate desktop report. To recreate it, run the notebo
 *If this project was useful, a ⭐ on the repository is appreciated.*
 
 </div>
+
+## Container and delivery
+
+Run `python explorer/prepare.py ../release` to package the seven saved tables. SQLite stores the notebook SHA-256 revision alongside its rows in the source table. The runtime mounts the complete filesystem read-only. GitHub Pages publishes the documentation independently after the strict build succeeds.
+
+Run `docker compose up --build --wait api` then `python check_release.py http://127.0.0.1:8000`. Set `APP_PORT` to change the loopback port. The API runs as UID 10001 with a read-only filesystem. `docker compose down` keeps named volumes.
+
+The Verified delivery workflow runs checks on pull requests and the default branch. Only the allowlisted release is archived. To enable the gated deployment job, configure repository variables `VERCEL_PROJECT_ID` and `VERCEL_ORG_ID` and the production environment secret `VERCEL_TOKEN`. Leave them unset for CLI releases. Never put provider credentials in the image or build artifact.
+
+Use the workflow's downloaded release directory for CLI deployment. Run `vercel deploy` there, verify the preview and deploy the same files with `vercel deploy --prod` to use production settings. For rollback, select the previous verified production deployment in Vercel and restore the entire release. Do not mix assets across versions.

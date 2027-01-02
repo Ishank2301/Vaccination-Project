@@ -28,6 +28,7 @@ jobs:
         run: |
           ruff check --select E9,F63,F7,F82 explorer test_reports.py check_release.py
           python -m unittest test_reports
+          python test_preview_json.py
           python explorer/prepare.py ../release
           python -m pip install "mkdocs<2" mkdocs-material mkdocs-jupyter
           python -m mkdocs build --strict
@@ -83,7 +84,7 @@ jobs:
           test -n "$VERCEL_TOKEN"
           test -n "$VERCEL_ORG_ID"
           vercel deploy delivery-output --yes --json --token "$VERCEL_TOKEN" > "$RUNNER_TEMP/preview.json"
-          preview=$(python -c 'import json,sys; d=json.load(sys.stdin)["deployment"]; print(d["url"] if d["readyState"] == "READY" else "")' < "$RUNNER_TEMP/preview.json")
+          preview=$(python -c 'import json,sys; d=json.load(sys.stdin); d=d.get("deployment",d); print(d["url"] if d["readyState"] == "READY" else "")' < "$RUNNER_TEMP/preview.json")
           [[ "$preview" =~ ^https://[a-zA-Z0-9-]+\.vercel\.app$ ]]
           vercel curl /api/health --deployment "$preview" --token "$VERCEL_TOKEN" -- --fail --silent --show-error
           python check_release.py "$preview" --protected

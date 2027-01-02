@@ -18,11 +18,17 @@ The following work is planned. Complete each phase’s acceptance checks before 
 
 ## Phase 2 · Production infrastructure and CI/CD
 
-- [ ] Update the GitHub Actions workflow in `.github/workflows/deploy-docs.yml` to include the repository’s actual default branch. Run read-only pull request checks for Ruff, parser tests and `python -m mkdocs build --strict` before the Pages write job.
-- [ ] Add a multi-stage Dockerfile. Build the release with Beautiful Soup and the saved notebook, then copy only the generated application, database and runtime dependencies to a non-root image. Mount the database read-only in `docker-compose.yml`.
-- [ ] Publish the generated API directory to Vercel preview independently of MkDocs. Record the notebook revision alongside the SQLite artifact and retain the previous matched release for rollback.
+- [x] Update the GitHub Actions workflow in `.github/workflows/deploy-docs.yml` to include the repository’s actual default branch. Run read-only pull request checks for Ruff, parser tests and `python -m mkdocs build --strict` before the Pages write job.
+- [x] Add a multi-stage Dockerfile. Build the release with Beautiful Soup and the saved notebook, then copy only the generated application, database and runtime dependencies to a non-root image. Mount the database read-only in `docker-compose.yml`.
+- [x] Publish the generated API directory to Vercel preview independently of MkDocs. Record the notebook revision alongside the SQLite artifact and retain the previous matched release for rollback.
 
 **Acceptance** From a clean checkout without source workbooks, build both targets. Test all seven report IDs and an unknown ID returning 404. Verify that no notebook or source workbook is served by the API.
+
+**Phase 2 verification**
+
+Actions built strict MkDocs and a separate read-only API image from the saved notebook. Container checks covered all seven reports, an unknown ID and the blocked notebook path. The protected preview and production served the report API. Confirm retention of the prior Vercel deployment before any rollback.
+
+The release used the Vercel CLI. The optional Actions deployment job still needs repository settings and a production token.
 
 ## Phase 3 · Observability and benchmarking
 
